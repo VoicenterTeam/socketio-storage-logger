@@ -1,7 +1,7 @@
 // @ts-expect-error The version of socket io used has no types yet
 import io, { Socket, SocketOptions } from 'socket.io-client'
 import { v4 as uuidv4 } from 'uuid'
-import { removeLogsByKeys, parseLogObject, getOSString } from './helpers/helpers'
+import { removeLogsByKeys, parseLogObject, parseBodyToObject, getOSString } from './helpers/helpers'
 import {
     ConfigOptions,
     ConsoleMethod,
@@ -476,9 +476,17 @@ export default class StorageLogger<DataType = unknown> {
                 const sendingLog = this.populateSendingLog(logData)
                 this.internalDebugLog('Prepared log for sending:', sendingLog)
 
-                if (sendingLog.Body && typeof sendingLog.Body === 'string') {
-                    sendingLog.Body = JSON.parse(sendingLog.Body)
-                    this.internalDebugLog('Parsed string body to object')
+                // Body is sent only as an object: Elastic maps a field by the first value it sees
+                // each day, so mixing strings ("") and objects makes one of them get rejected
+                if ('Body' in sendingLog) {
+                    const body = parseBodyToObject(sendingLog.Body)
+
+                    if (body) {
+                        sendingLog.Body = body
+                    } else {
+                        this.internalDebugLog('Removed body that is not an object:', sendingLog.Body)
+                        delete sendingLog.Body
+                    }
                 }
 
                 if (this.socket) {
