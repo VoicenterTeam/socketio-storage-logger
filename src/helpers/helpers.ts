@@ -17,26 +17,24 @@ export function parseLogObject (value: unknown) {
 }
 
 /**
- * Returns the log Body as a plain object, or undefined when it can't be one.
- * Objects are kept, JSON strings of an object are parsed; anything else
- * ("", "hello", "123", arrays, numbers, null) gives undefined.
+ * Returns the log Body as a string, or undefined when there is nothing to send.
+ * Strings are kept as they are; objects, arrays, numbers and booleans are
+ * JSON-stringified; null, undefined and values that can't be stringified give undefined.
  */
-export function parseBodyToObject (body: unknown): Record<string, unknown> | undefined {
-    let value = body
-
-    if (typeof value === 'string') {
-        try {
-            value = JSON.parse(value)
-        } catch (error) {
-            return undefined
-        }
+export function stringifyBody (body: unknown): string | undefined {
+    if (typeof body === 'string') {
+        return body
     }
 
-    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-        return value as Record<string, unknown>
+    if (body === null || body === undefined) {
+        return undefined
     }
 
-    return undefined
+    try {
+        return JSON.stringify(body)
+    } catch (error) {
+        return undefined
+    }
 }
 
 export function getOSString (userAgent: string) {
